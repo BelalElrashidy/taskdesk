@@ -5416,7 +5416,8 @@ export function App() {
     window.addEventListener(SETTINGS_EVENT, load);
     return () => window.removeEventListener(SETTINGS_EVENT, load);
   }, []);
-  // Settings › Keybindings lists only the keys that work here (keymap.data.ts `feature`, `when`).
+  // Settings › Keybindings lists only the keys that work here (keymap.data.ts `feature`, `when`; in a browser tab not
+  // the keys the browser keeps, keymap.ts `keysHere`).
   const keyShown = useCallback(
     (a: KeyAction) => {
       if (a.feature && !has(a.feature, caps)) return false;

@@ -15,6 +15,9 @@ import {
   changeable,
   clashes,
   customKeys,
+  goneInBrowser,
+  inBrowserTab,
+  keysHere,
   keysOf,
   normKeys,
   onKeysChange,
@@ -67,12 +70,14 @@ export function KeybindingsPage({ shown, flash, hints }: { shown: (a: KeyAction)
   const label = (a: KeyAction) =>
     tr(a.label, a.params ? Object.fromEntries(Object.entries(a.params).map(([k, v]) => [k, tr(v === "linkTarget" ? linkTarget() : here())])) : undefined);
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  // In a browser tab the keys the browser keeps for itself (⌘N, ⌘T, ⌘W, ⌃Tab) never reach the page: they are left out.
+  const browser = inBrowserTab();
   const hit = (a: KeyAction) => {
-    const keys = keysOf(a, map).join(" ");
+    const keys = keysHere(a, browser, map).join(" ");
     const hay = `${a.label} ${label(a)} ${a.note ?? ""} ${a.note ? tr(a.note) : ""} ${tr(a.group)} ${keys} ${keyText(keys)} ${a.fixed ?? ""}`.toLowerCase();
     return words.every((w) => hay.includes(w));
   };
-  const rows = useMemo(() => KEYMAP.filter((a) => shown(a) && hit(a)), [map, q, shown]); // eslint-disable-line react-hooks/exhaustive-deps
+  const rows = useMemo(() => KEYMAP.filter((a) => shown(a) && !(browser && goneInBrowser(a, map)) && hit(a)), [map, q, shown]); // eslint-disable-line react-hooks/exhaustive-deps
   const changed = Object.keys(map).length;
 
   const apply = async (a: KeyAction, keys: string | null, taken: KeyAction[] = []) => {
@@ -151,17 +156,18 @@ export function KeybindingsPage({ shown, flash, hints }: { shown: (a: KeyAction)
     if (!changeable(a)) {
       return (
         <span className="kb-fixed" data-tip={tr("This key cannot change")}>
-          {keycaps(a.fixed ?? keysLabel(a.keys))}
+          {keycaps(a.fixed ?? keysLabel(keysHere(a, browser, {})))}
         </span>
       );
     }
-    const keys = keysOf(a, map);
+    const keys = keysHere(a, browser, map);
+    const defaults = keysLabel(keysHere(a, browser, {}));
     const mine = Object.prototype.hasOwnProperty.call(map, a.id);
     const recording = rec === a.id;
     return (
       <span className="kb-cell">
         {mine && (
-          <IconButton size="xs" label={tr("Back to {keys}", { keys: keyText(keysLabel(a.keys)) })} tip={tr("Back to {keys}", { keys: keyText(keysLabel(a.keys)) })} onClick={() => void apply(a, null)}>
+          <IconButton size="xs" label={tr("Back to {keys}", { keys: keyText(defaults) })} tip={tr("Back to {keys}", { keys: keyText(defaults) })} onClick={() => void apply(a, null)}>
             <I.rewind />
           </IconButton>
         )}

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { clashes, eventInit, makeRemap, menuKeys, normKeys, parseSeq, seqText, setCustomKeys, shownKeys, stepOf, withKeys, type KeyAction } from "./keymap.ts";
+import { KEYMAP, actionById, browserKeeps, clashes, eventInit, goneInBrowser, keysHere, makeRemap, menuKeys, normKeys, parseSeq, seqText, setCustomKeys, shownKeys, stepOf, withKeys, type KeyAction } from "./keymap.ts";
 
 test("key texts: one written form, sequences, and what is no key", () => {
   assert.equal(normKeys("⌘⇧K"), "⇧⌘K");
@@ -169,4 +169,31 @@ test("clashes, withKeys, shownKeys and the menu's map", () => {
   assert.deepEqual(withKeys(pal, "", {}), { "t.palette": "" });
   assert.equal(typeof shownKeys("⌘K", {}), "string");
   assert.deepEqual(menuKeys({}), {});
+});
+
+test("keys a browser keeps: never shown in a browser tab, all shown in the desktop app", () => {
+  for (const k of ["⌘N", "⇧⌘N", "⌘T", "⇧⌘T", "⌘W", "⇧⌘W", "⌃Tab", "⇧⌃Tab"]) {
+    assert.equal(browserKeeps(k, true), true, `${k} on the Mac`);
+    assert.equal(browserKeeps(k, false), true, `${k} elsewhere (Ctrl)`);
+  }
+  for (const k of ["C", "⌘K", "⇧⌘H", "⌘1", "G T", "⌥N", "1 – 9"]) assert.equal(browserKeeps(k, true), false, k);
+  assert.equal(browserKeeps("⌃N", false), true, "outside the Mac ⌃N is Ctrl+N, a new browser window");
+  assert.equal(browserKeeps("⌃N", true), false, "on the Mac ⌃N is not ⌘N");
+
+  const newTask = actionById("tasks.new")!;
+  assert.deepEqual(keysHere(newTask, true, {}, false), ["C"], "Ctrl+N opens a browser window: only C");
+  assert.deepEqual(keysHere(newTask, false, {}, false), ["⌘N", "C"], "the desktop app gets both");
+  assert.deepEqual(keysHere(newTask, true, { "tasks.new": "⇧N" }, false), ["⇧N"], "the person's own key shows as set");
+
+  const newTab = actionById("taskdesk.browser-new-tab")!;
+  assert.equal(goneInBrowser(newTab, {}, false), true);
+  assert.equal(goneInBrowser(newTab, { "taskdesk.browser-new-tab": "⇧⌘O" }, false), false, "with a key of the person's own it stays");
+  assert.equal(goneInBrowser(newTask, {}, false), false, "C still works");
+});
+
+test("the actions a browser tab gets no key for (a new action needs a key a page gets)", () => {
+  const gone = KEYMAP.filter((a) => goneInBrowser(a, {}, false)).map((a) => a.id).sort();
+  // task.steps is ⌃T: Ctrl+T, a new browser tab, outside the Mac; on the Mac ⌃T reaches the page.
+  assert.deepEqual(gone, ["task.steps", "taskdesk.browser-close-tab", "taskdesk.browser-new-tab", "taskdesk.browser-next-tab", "taskdesk.browser-reopen-tab"]);
+  assert.equal(goneInBrowser(actionById("task.steps")!, {}, true), false);
 });

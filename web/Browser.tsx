@@ -17,6 +17,7 @@ import { Input } from "./components/ui/input.tsx";
 import { Label } from "./components/ui/label.tsx";
 import { Textarea } from "./components/ui/textarea.tsx";
 import { t, uiLocale, useT } from './i18n.ts';
+import { inBrowserTab } from './keymap.ts';
 import { Omnibox } from './Omnibox.tsx';
 import type { HistEntry } from './omnibox.ts';
 
@@ -967,7 +968,7 @@ export function ServerBrowser({
               <button type="button" onClick={() => showTab(t.id)} onAuxClick={(e) => e.button === 1 && send({ t: 'closetab', id: t.id })} title={t.title || t.url}>
                 {t.title || t.url || tr('New tab')}
               </button>
-              <CloseX label={tr('Close tab')} tip={tr('Close tab · ⌘W')} className="bp-x" onClick={() => send({ t: 'closetab', id: t.id })} />
+              <CloseX label={tr('Close tab')} tip={inBrowserTab() ? tr('Close tab') : tr('Close tab · ⌘W')} className="bp-x" onClick={() => send({ t: 'closetab', id: t.id })} />
             </span>
           ))}
           <IconButton className="bp-tab" label={tr('New tab')} onClick={() => send({ t: 'newtab', task: taskId })}>

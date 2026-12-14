@@ -209,6 +209,39 @@ export function withKeys(a: KeyAction, keys: string | null, map: CustomKeys = cu
   return next;
 }
 
+// ---------- keys a browser keeps ----------
+
+/** Keys a browser keeps for itself: a new window, a new tab, the last closed tab, close the tab, the next tab. A page in
+ *  a browser tab never gets them (Chrome, Edge, Firefox and Safari alike); the desktop app does. Written the Mac's way:
+ *  outside the Mac ⌘ is Ctrl and ⌃ reads as ⌘ too (the remap's `pq`), so the same list holds there. */
+const BROWSER_KEYS = ['⌘N', '⇧⌘N', '⌘T', '⇧⌘T', '⌘W', '⇧⌘W', '⌃Tab', '⌃⇧Tab'];
+const asCmd = (s: Step, mac: boolean): Step => (!mac && s.ctrl ? { ...s, ctrl: false, cmd: true } : s);
+
+/** Whether a browser keeps this key (the first step of a sequence) for itself, so the page never sees it. */
+export function browserKeeps(keys: string, mac = isMacLike()): boolean {
+  const q = parseSeq(keys);
+  if (!q) return false;
+  const first = asCmd(q[0], mac);
+  return BROWSER_KEYS.some((k) => sameStep(asCmd(parseSeq(k)![0], mac), first));
+}
+
+/** Whether the page runs in a browser tab (not in the desktop app, which gets every key). */
+export const inBrowserTab = () => typeof navigator !== 'undefined' && !navigator.userAgent.includes('Electron');
+
+/** The keys an action shows where the page runs: in a browser tab its default keys without the ones the browser keeps
+ *  (New task: C, not ⌘N, which opens a browser window). The person's own keys show as they set them. */
+export function keysHere(a: KeyAction, browser: boolean, map: CustomKeys = custom, mac = isMacLike()): string[] {
+  const keys = keysOf(a, map);
+  if (!browser || Object.prototype.hasOwnProperty.call(map, a.id)) return keys;
+  return keys.filter((k) => !browserKeeps(k, mac));
+}
+
+/** An action none of whose keys reach the page in a browser tab (the server browser's ⌘T, ⌘W, ⇧⌘T, ⌃Tab): the help
+ *  leaves it out there, like any key that does not work where it is open. */
+export function goneInBrowser(a: KeyAction, map: CustomKeys = custom, mac = isMacLike()): boolean {
+  return !Object.prototype.hasOwnProperty.call(map, a.id) && a.keys.length > 0 && a.keys.every((k) => browserKeeps(k, mac));
+}
+
 // ---------- the listener in front of every key handler ----------
 
 type Env = { actions?: KeyAction[]; active: (a: KeyAction) => boolean; typing: (e: KeyboardEvent) => boolean; send: (target: EventTarget, init: KeyboardEventInit) => void; now: () => number; mac: boolean };

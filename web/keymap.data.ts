@@ -5,6 +5,8 @@
 // - `label` is the English source text (a tr key). A row the help had as one action keeps the help's exact text.
 // - `keys` lists the default sequences. The FIRST one is the key the engine sends for the person's own key, so it is
 //   the one that works in the most places (⌘N before C: it also works while a field has the focus).
+// - A key a browser keeps for itself (keymap.ts `BROWSER_KEYS`: ⌘N, ⌘T, ⌘W, ⌃Tab …) never reaches the page in a browser
+//   tab, so give such an action a second key a page gets (New task: ⌘N and C).
 // - `fixed`: the action cannot get other keys (a range, a click, typed text); the text shows instead.
 // - `where`: a CSS selector that must match for the action to be active (App sets data-page, data-settings,
 //   data-creating and data-task on <body>); missing = everywhere.
